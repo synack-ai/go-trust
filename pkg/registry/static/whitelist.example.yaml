@@ -24,3 +24,9 @@ verifiers:
 # they act as issuer or verifier
 trusted_subjects:
   - https://trusted-any-role.example.com
+
+# Optional exact entity-to-endpoint mapping, independent of the subject ID.
+# Entries override jwks_endpoint_pattern and metadata discovery. A failed or
+# empty explicit entry never falls back. This does not add trusted subjects.
+# jwks_endpoints:
+#   https://verifier.example.com: https://keys.example.com/verifier/jwks

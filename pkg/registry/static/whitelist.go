@@ -147,6 +147,11 @@ type WhitelistConfig struct {
 	// and falls back to {entity}/.well-known/jwks.json if no jwks_uri is found.
 	JWKSEndpointPattern string `json:"jwks_endpoint_pattern,omitempty" yaml:"jwks_endpoint_pattern,omitempty"`
 
+	// JWKSEndpoints maps exact whitelisted entity IDs to operator-controlled JWKS URLs.
+	// An explicit entry takes precedence over the pattern and discovery; errors
+	// never fall back to a different source. Mapping an entity does not trust it.
+	JWKSEndpoints map[string]string `json:"jwks_endpoints,omitempty" yaml:"jwks_endpoints,omitempty"`
+
 	// FetchTimeout is the timeout for fetching JWKS (default: 30s).
 	FetchTimeout string `json:"fetch_timeout,omitempty" yaml:"fetch_timeout,omitempty"`
 
@@ -1313,7 +1318,8 @@ func (r *WhitelistRegistry) countTotalKeys() int {
 }
 
 // fetchEntityKeys fetches JWKS from an entity's endpoint.
-// When JWKSEndpointPattern is explicitly configured, it is used directly.
+// An exact JWKSEndpoints entry takes precedence over JWKSEndpointPattern.
+// Either explicit source skips discovery and never falls back on failure.
 // Otherwise, standard metadata discovery is attempted first:
 //  1. SD-JWT VC §5.3 JWT VC Issuer Metadata (.well-known/jwt-vc-issuer) — supports inline JWKS
 //  2. RFC 8414 OAuth AS Metadata (.well-known/oauth-authorization-server)
@@ -1322,6 +1328,12 @@ func (r *WhitelistRegistry) countTotalKeys() int {
 //
 // Falls back to {entity}/.well-known/jwks.json if discovery yields nothing.
 func (r *WhitelistRegistry) fetchEntityKeys(ctx context.Context, entity string) ([]crypto.PublicKey, bool, error) {
+	if endpoint, configured := r.config.JWKSEndpoints[entity]; configured {
+		if endpoint == "" {
+			return nil, false, fmt.Errorf("empty JWKS endpoint for entity %s", entity)
+		}
+		return r.fetchJWKSFromURL(ctx, endpoint)
+	}
 	if r.config.JWKSEndpointPattern != "" {
 		// Explicit pattern configured — use it directly (backward compat)
 		return r.fetchJWKSFromURL(ctx, r.buildJWKSURL(entity))

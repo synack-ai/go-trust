@@ -490,6 +490,24 @@ registry.AddVerifier("https://verifier.example.com")
 
 The whitelist registry supports YAML or JSON configuration files:
 
+An external whitelist file can map exact subject IDs to public-key endpoints
+with `jwks_endpoints`. For example, `"https://verifier.example.com":
+"https://keys.example.com/verifier/jwks"` keeps the verifier's identity separate
+from its key distribution URL. The mapping overrides `jwks_endpoint_pattern`
+and metadata discovery for that entity. Empty, invalid or unavailable explicit
+endpoints fail without trying another source. Entries do not add trusted
+subjects or roles; whitelist membership and key binding still apply. HTTP
+endpoints require the existing explicit `allow_http: true` setting and are
+intended for controlled local test deployments. Unmapped subjects retain the
+existing pattern/discovery behavior.
+
+The registry's existing stale-key cache behavior is unchanged: a temporary
+outage may retain keys previously fetched from the configured source. The
+mapping does not introduce a new fallback source or a new cache policy.
+Mapping lookup uses the configured entity string exactly. Existing whitelist
+membership and cached-key comparisons remain scheme-agnostic for HTTP/HTTPS
+IDs; this addition does not redefine identity matching.
+
 ```yaml
 # whitelist.yaml
 issuers:
