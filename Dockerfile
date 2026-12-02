@@ -8,7 +8,7 @@
 # Go 1.27.0's actual jsonv2 API no longer has - a real upstream break, not a
 # flag issue. Don't bump past 1.26.x without confirming jwx/v4 has a release
 # that builds clean against whatever jsonv2 shape the target Go version ships.
-FROM golang:1.27.2-alpine AS builder
+FROM golang:1.27.2-alpine@sha256:f92b6ef800e499660581efdabdf25d9d817a9d124eaf900924f0504e7e27e12d AS builder
 
 WORKDIR /app
 
@@ -35,7 +35,7 @@ RUN GOEXPERIMENT=jsonv2 CGO_ENABLED=1 GOOS=linux go build \
     -o gt ./cmd/gt
 
 # Runtime stage - minimal alpine for healthcheck support
-FROM alpine:3.24
+FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
 
 WORKDIR /app
 
